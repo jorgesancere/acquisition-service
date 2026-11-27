@@ -1,12 +1,8 @@
 const KUNNA_URL = process.env.KUNNA_URL;
 const TOKEN = process.env.TOKEN;
-
-// Identificador del contador
 const ALIAS = process.env.KUNNA_ALIAS;
 
-// Calcular el rango temporal (targetDate)
 function getTimeRange() {
-    // Si son más de las 23, predecimos mañana, si no predecimos hoy
     const now = new Date();
     const predictionDate = new Date(now);
 
@@ -15,12 +11,10 @@ function getTimeRange() {
     }
     predictionDate.setHours(0, 0, 0, 0);
 
-    // time_end = target date - 1
     const timeEnd = new Date(predictionDate);
     timeEnd.setDate(timeEnd.getDate() - 1);
     timeEnd.setHours(23, 59, 59, 999);
 
-    // time_start = time_end - 3
     const timeStart = new Date(timeEnd);
     timeStart.setDate(timeStart.getDate() - 3);
     timeStart.setHours(0, 0, 0, 0);
@@ -32,10 +26,6 @@ function getTimeRange() {
     };
 }
 
-/**
- * Llama a Kunna con un rango [timeStart, timeEnd]
- * y devuelve el objeto { columns, values }.
- */
 async function fetchKunna(timeStart, timeEnd) {
     const url = KUNNA_URL;
 
@@ -91,26 +81,21 @@ async function fetchKunna(timeStart, timeEnd) {
 }
 
 function processMeasurements(data) {
-    // Extraer los registros de la respuesta.
     const { columns, values } = data;
     const timestampIndex = columns.indexOf("timestamp");
     const valueIndex = columns.indexOf("value");
 
-    // Transformar los registros.
     const measurements = values.map(row => ({
         timestamp: new Date(row[timestampIndex]),
         consumption: Number(row[valueIndex])
     }));
 
-    // Ordenar cronológicamente.
     measurements.sort((a, b) => b.timestamp - a.timestamp);
 
-    // Validar que tenemos los tres días necesarios.
     if (measurements.length < 3) {
         throw new Error("No hay suficientes medidas para calcular las features");
     }
 
-    // Devolver las tres medidas más recientes.
     return measurements.slice(0, 3);
 }
 
@@ -136,20 +121,11 @@ function buildFeatures(measurements, predictionDate) {
 }
 
 async function acquireSample() {
-    // TODO 1: Obtener los datos desde KUNNA.
     const timeRange = getTimeRange();
     const data = await fetchKunna(timeRange.start, timeRange.end);
-
-    // TODO 2: Procesar los datos recibidos.
     const measurements = processMeasurements(data);
+    const features = buildFeatures(measurements, timeRange.predictionDate);
 
-    // TODO 3: Construir el vector de siete features.
-    const features = buildFeatures(
-        measurements,
-        timeRange.predictionDate
-    );
-
-    // TODO 4: Devolver la muestra completa para persistencia.
     return {
         source: "KUNNA",
         deviceId: process.env.KUNNA_ALIAS,

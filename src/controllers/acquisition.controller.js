@@ -19,8 +19,7 @@ async function createSample(req, res) {
     try {
 
         // Obtener las features
-        const features = await kunnaService.acquireSample();
-
+        const sampleData = await kunnaService.acquireSample();
         // Almacenar la muestra
         const sample = await sampleService.saveSample(sampleData);
         // Construir la respuesta según el contrato
